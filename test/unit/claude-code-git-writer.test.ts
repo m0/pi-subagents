@@ -10,6 +10,11 @@ import { resolveExternalCliRunnerStatus } from "../../src/runs/shared/external-c
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true }); });
 
+it("passes through Volta's home for the MCP server's node subprocess", () => {
+	assert.equal(resolveClaudeCodeLaunch({ adapter: "claude-code-git-writer", command: "claude", cwd: "/repo" }).environment.allowlist.includes("VOLTA_HOME"), true);
+	assert.equal(resolveClaudeCodeLaunch({ adapter: "claude-code-writer", command: "claude" }).environment.allowlist.includes("VOLTA_HOME"), false);
+});
+
 it("selects a dedicated writer with only the git-read MCP server", () => {
 	const launch = resolveClaudeCodeLaunch({ adapter: "claude-code-git-writer", command: "claude", cwd: "/repo" });
 	const config = JSON.parse(launch.args[launch.args.indexOf("--mcp-config") + 1]);

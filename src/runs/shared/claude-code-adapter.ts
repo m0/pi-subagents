@@ -282,7 +282,7 @@ export function resolveClaudeCodeLaunch(input: {
 	return {
 		command: input.command,
 		args,
-		environment: { allowlist: CLAUDE_CODE_ENV_ALLOWLIST },
+		environment: { allowlist: gitWriter ? [...CLAUDE_CODE_ENV_ALLOWLIST, "VOLTA_HOME"] : CLAUDE_CODE_ENV_ALLOWLIST },
 		preflight: {
 			id: input.adapter,
 			versionArgs: [...prefix, "--version"],
