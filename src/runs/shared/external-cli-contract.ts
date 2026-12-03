@@ -29,6 +29,7 @@ export const CODE_OWNED_EXTERNAL_CLI_ADAPTER_IDS = [
 	"codex-exec-writer",
 	"claude-code",
 	"claude-code-writer",
+	"claude-code-git-writer",
 	"cursor-agent",
 	"cursor-agent-writer",
 ] as const;
@@ -71,6 +72,7 @@ export const EXTERNAL_CLI_ADAPTER_SAFETY = {
 	"codex-exec-writer": { access: "workspace-write", sandbox: "workspace-write", approvalPolicy: "never", ephemeral: true },
 	"claude-code": { access: "read-only", authentication: "existing-cli-required", permissionMode: "plan", tools: "none", mcp: "empty-strict", settingSources: "user", userSettingsTrust: "required", sessionPersistence: false },
 	"claude-code-writer": { access: "workspace-write", authentication: "existing-cli-required", permissionMode: "acceptEdits", tools: "Read,Write,Edit,Glob,Grep", mcp: "empty-strict", settingSources: "user", userSettingsTrust: "required", sessionPersistence: false },
+	"claude-code-git-writer": { access: "workspace-write", authentication: "existing-cli-required", permissionMode: "acceptEdits", tools: "Read,Write,Edit,Glob,Grep", mcp: "git-read-strict", settingSources: "user", userSettingsTrust: "required", sessionPersistence: false },
 	"cursor-agent": { access: "read-only", authentication: "cursor-api-key-or-existing-login", mode: "ask", sandbox: "enabled", workspaceTrust: "existing-required", sessionReuse: false },
 	"cursor-agent-writer": { access: "workspace-write", authentication: "cursor-api-key-or-existing-login", mode: "print", sandbox: "enabled", workspaceTrust: "existing-required", sessionReuse: false },
 } as const satisfies Record<CodeOwnedExternalCliAdapterId, Record<string, string | boolean>>;

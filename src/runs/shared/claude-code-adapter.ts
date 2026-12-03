@@ -1,5 +1,6 @@
 import { parseExternalCliJsonlEvent, type ExternalCliParser, type ExternalCliParserProgress, type ExternalCliParserTerminal } from "./external-cli-runner.ts";
 import type { ExternalCliPreflightSpec } from "./external-cli-preflight.ts";
+import { fileURLToPath } from "node:url";
 import { splitKnownThinkingSuffix, THINKING_LEVELS, type ThinkingLevel } from "../../shared/model-info.ts";
 import { assertThinkingWithinCeiling } from "../../shared/thinking-ceiling.ts";
 import { checkModelScope, type ResolvedModelScope } from "./model-scope.ts";
@@ -9,10 +10,11 @@ const MAX_ERROR_LENGTH = 4_096;
 
 export const CLAUDE_CODE_ADAPTER_ID = "claude-code" as const;
 export const CLAUDE_CODE_WRITER_ADAPTER_ID = "claude-code-writer" as const;
+export const CLAUDE_CODE_GIT_WRITER_ADAPTER_ID = "claude-code-git-writer" as const;
 
-/** True for the two code-owned adapters that launch the Claude Code CLI. */
-export function isClaudeCodeAdapterId(value: unknown): value is typeof CLAUDE_CODE_ADAPTER_ID | typeof CLAUDE_CODE_WRITER_ADAPTER_ID {
-	return value === CLAUDE_CODE_ADAPTER_ID || value === CLAUDE_CODE_WRITER_ADAPTER_ID;
+/** True for code-owned adapters that launch the Claude Code CLI. */
+export function isClaudeCodeAdapterId(value: unknown): value is typeof CLAUDE_CODE_ADAPTER_ID | typeof CLAUDE_CODE_WRITER_ADAPTER_ID | typeof CLAUDE_CODE_GIT_WRITER_ADAPTER_ID {
+	return value === CLAUDE_CODE_ADAPTER_ID || value === CLAUDE_CODE_WRITER_ADAPTER_ID || value === CLAUDE_CODE_GIT_WRITER_ADAPTER_ID;
 }
 export const CLAUDE_CODE_WRITER_TOOLS = "Read,Write,Edit,Glob,Grep" as const;
 export const CLAUDE_CODE_ENV_ALLOWLIST = [
@@ -236,8 +238,9 @@ export function createClaudeCodeJsonlParser(): ExternalCliParser {
 }
 
 export function resolveClaudeCodeLaunch(input: {
-	adapter: typeof CLAUDE_CODE_ADAPTER_ID | typeof CLAUDE_CODE_WRITER_ADAPTER_ID;
+	adapter: typeof CLAUDE_CODE_ADAPTER_ID | typeof CLAUDE_CODE_WRITER_ADAPTER_ID | typeof CLAUDE_CODE_GIT_WRITER_ADAPTER_ID;
 	command: string;
+	cwd?: string;
 	/** Test-only executable prefix for a fake Claude Code process. */
 	commandPrefixArgs?: readonly string[];
 	/** Trailing argv for an explicit model/thinking request, built by resolveClaudeCodeOverride. */
@@ -252,7 +255,10 @@ export function resolveClaudeCodeLaunch(input: {
 	preflight: ExternalCliPreflightSpec;
 	parser: ExternalCliParser;
 } {
-	const writer = input.adapter === CLAUDE_CODE_WRITER_ADAPTER_ID;
+	const gitWriter = input.adapter === CLAUDE_CODE_GIT_WRITER_ADAPTER_ID;
+	if (gitWriter && !input.cwd) throw new Error("Git writer requires an explicit working directory.");
+	const writer = input.adapter !== CLAUDE_CODE_ADAPTER_ID;
+	const mcpConfig = gitWriter ? JSON.stringify({ mcpServers: { git_read: { command: "node", args: [fileURLToPath(new URL("./git-read-mcp.mjs", import.meta.url)), input.cwd] } } }) : '{"mcpServers":{}}';
 	const prefix = [...(input.commandPrefixArgs ?? [])];
 	const args = [
 		...prefix,
@@ -263,7 +269,8 @@ export function resolveClaudeCodeLaunch(input: {
 		"--permission-mode", writer ? "acceptEdits" : "plan",
 		"--tools", writer ? CLAUDE_CODE_WRITER_TOOLS : "",
 		"--strict-mcp-config",
-		"--mcp-config", '{"mcpServers":{}}',
+		"--mcp-config", mcpConfig,
+		...(gitWriter ? ["--allowedTools", "mcp__git_read__*"] : []),
 		"--setting-sources", "user",
 		"--no-session-persistence",
 		"--disable-slash-commands",
@@ -288,7 +295,7 @@ export function resolveClaudeCodeLaunch(input: {
 				// per-launch --model/--effort tokens are not part of this probe; a CLI that
 				// does not know them reports that itself on the launch.
 				if (!/^(?:\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)? \(Claude Code\)|\d{4}\.\d{1,2}\.\d{1,2} [A-Za-z0-9._-]+ \(\d{4}-\d{2}-\d{2}\))$/.test(result.version)) throw new Error(`Unsupported Claude Code version response: ${JSON.stringify(result.version)}.`);
-				for (const required of ["Claude Code - starts an interactive session", "--print", "--input-format", "stream-json", "--verbose", "--permission-mode", writer ? "acceptEdits" : "plan", "--tools", "--strict-mcp-config", "--mcp-config", "--setting-sources", "--no-session-persistence", "--disable-slash-commands", "--no-chrome"]) {
+				for (const required of ["Claude Code - starts an interactive session", "--print", "--input-format", "stream-json", "--verbose", "--permission-mode", writer ? "acceptEdits" : "plan", "--tools", "--strict-mcp-config", "--mcp-config", ...(gitWriter ? ["--allowedTools"] : []), "--setting-sources", "--no-session-persistence", "--disable-slash-commands", "--no-chrome"]) {
 					if (!result.help.includes(required)) throw new Error(`Claude Code help does not document required option ${JSON.stringify(required)}.`);
 				}
 			},

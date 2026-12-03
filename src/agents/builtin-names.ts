@@ -2,6 +2,7 @@ export const BUILTIN_AGENT_NAMES = [
 	"advisor",
 	"claude-code",
 	"claude-code-writer",
+	"claude-code-git-writer",
 	"codex-exec",
 	"codex-exec-writer",
 	"cursor-agent",

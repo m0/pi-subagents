@@ -55,6 +55,7 @@ for (const relativePath of [...rootModules, ...staticFiles]) {
 for (const relativePath of expectedDirectories) {
 	fs.cpSync(path.join(root, relativePath), path.join(output, relativePath), { recursive: true });
 }
+fs.copyFileSync(path.join(root, "src/runs/shared/git-read-mcp.mjs"), path.join(output, "src/runs/shared/git-read-mcp.mjs"));
 
 const sourcePackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 if (sourcePackage.private !== true) throw new Error("The source package must remain private; publish only ./dist-pkg");

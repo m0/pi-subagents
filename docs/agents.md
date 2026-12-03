@@ -106,14 +106,15 @@ The read-only smoke must report `writeCanaryExists: false`. The writer smoke mus
 
 #### Claude Code profiles
 
-The built-in `claude-code` and `claude-code-writer` profiles are the supported Claude Code one-shot modes. Both require an installed Claude Code CLI that is already authenticated through its normal local login. Claude Code 2.1.150 needs the user setting source for normal OAuth/keychain authentication, so both adapters load user settings but exclude project and local settings. User-level Claude Code settings and hooks are therefore an operator-trusted prerequisite. Review or disable unsafe user hooks before using either profile.
+The built-in `claude-code`, `claude-code-writer`, and `claude-code-git-writer` profiles are the supported Claude Code one-shot modes. All require an installed Claude Code CLI that is already authenticated through its normal local login. Claude Code 2.1.150 needs the user setting source for normal OAuth/keychain authentication, so both adapters load user settings but exclude project and local settings. User-level Claude Code settings and hooks are therefore an operator-trusted prerequisite. Review or disable unsafe user hooks before using either profile.
 
 | Profile | Access | Permission mode | Built-in tools |
 |---|---|---|---|
 | `claude-code` | Handoff-only read-only advice | `plan` | none |
 | `claude-code-writer` | Explicit workspace file edits | `acceptEdits` | `Read,Write,Edit,Glob,Grep` |
+| `claude-code-git-writer` | File edits plus read-only Git status and diffs | `acceptEdits` | `Read,Write,Edit,Glob,Grep` and the `git_read` MCP tools |
 
-Both adapters own `claude -p` argv with stream JSON, strict empty MCP configuration, user-only setting sources, no session persistence, disabled slash commands, and disabled Chrome integration. The writer mode does not include Bash or any permission bypass. Neither mode uses `--bare`, which does not read normal OAuth/keychain authentication. Neither mode requires `--safe-mode`, which is absent from the installed 2.1.150 help. User profiles cannot add argv. Selecting the code-owned `claude-code-writer` adapter identity is the only way to opt into its write tools; the read-only adapter cannot be widened with user argv.
+All adapters own `claude -p` argv with stream JSON, user-only setting sources, no session persistence, disabled slash commands, and disabled Chrome integration. The original profiles retain strict empty MCP configuration; `claude-code-git-writer` uses strict configuration with only a bundled stdio `git_read` server. That server exposes `git_status`, `git_diff`, and `git_diff_staged` for the launch repository, with no arbitrary commands or arguments. Neither writer includes Bash or any permission bypass. Neither mode uses `--bare`, which does not read normal OAuth/keychain authentication. Neither mode requires `--safe-mode`, which is absent from the installed 2.1.150 help. User profiles cannot add argv. Selecting the code-owned `claude-code-writer` adapter identity is the only way to opt into its write tools; the read-only adapter cannot be widened with user argv.
 
 A `model`, and a thinking level carried on it as a `:level` suffix, are the one thing these two adapters do accept from a launch; the same two fields work in agent frontmatter. They become Claude Code's own `--model` and `--effort` rather than a Pi child model, so one launch can pin `claude-opus-5.5` with `high` effort without changing the operator's global Claude Code settings. The model must be an alias or a model id, and both values are checked before launch, so an unusable value fails the launch by name and no other token can be added.
 
@@ -127,6 +128,8 @@ Run it asynchronously:
 Use claude-code to analyze this handoff without editing files.
 
 Use claude-code-writer to make the requested file changes.
+
+Use claude-code-git-writer to edit files and inspect Git status and staged/unstaged diffs.
 
 Use claude-code-writer with model claude-sonnet-5:high to make the requested file changes.
 ```

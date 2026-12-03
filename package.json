@@ -48,6 +48,7 @@
   "files": [
     "index.ts",
     "src/**/*.ts",
+    "src/**/*.mjs",
     "*.mjs",
     "workflow-script-worker.cjs",
     "workflow-script-process.cjs",
